@@ -1,0 +1,17 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y lua5.4 openssl zip unzip libdigest-sha-perl
+      - name: Validate Lua syntax and run offline integration tests
+        run: LUA=lua5.4 LUAC=luac5.4 scripts/test.sh
+      - name: Check distribution allowlist and rejection of private inputs
+        run: scripts/test-build.sh
