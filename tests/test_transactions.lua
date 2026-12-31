@@ -118,9 +118,8 @@ end)
 
 test("first import preserves MoneyMoney's lower bound with longest strategy", function()
   M.enqueue(F.appInfo(), F.directory(), {url = F.link}, F.session())
-  local challenge = M.env.InitializeSession2(1, "Enable Banking", 1, {F.app, M.pem}, true, {}, "new account")
-  assert(challenge.label)
-  M.init(2, {"LINK"})
+  local challenge = M.init(1, nil, true, "new account")
+  assert(M.choose(challenge, 2).label)
   local cb = F.callback .. "?code=synthetic&state=" .. M.calls[3].body.state
   assert(M.init(3, {cb}) == nil)
   assert(#M.transactions({}, M.now).transactions == 0)

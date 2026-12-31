@@ -1,6 +1,6 @@
 # Install on macOS
 
-One user reported a successful N26 transaction import with this unsigned preview on MoneyMoney 3.0.2. Verify your own setup before migrating history. Use a separate macOS user with a fresh MoneyMoney database for the first sandbox test. Never test a merge on your only database.
+One user reported a successful N26 transaction import with 0.12 on MoneyMoney 3.0.2. The new authorization dialogs in 0.13 have only been tested with a mock host. Verify your own setup before migrating history. Use a separate macOS user with a fresh MoneyMoney database for the first sandbox test. Never test a merge on your only database.
 
 ## Prepare
 
@@ -26,16 +26,18 @@ One user reported a successful N26 transaction import with this unsigned preview
    ```
 
    The command normally produces no terminal output because `pbcopy` receives the key. If OpenSSL reports an error, stop. Otherwise paste once in the **password** field, then immediately run `pbcopy < /dev/null`. Clearing cannot recall clipboard history. Never use your N26 password or PIN here. Decide whether to let MoneyMoney remember the credential in your encrypted database. If the field truncates the key, stop. Do not put it into the source or a plain-text configuration.
-5. Continue. A new login makes a signed application check first. **Enable Banking application verified** shows which bank/environment was selected. Cancel here for a connection-only test. No bank authorization has started. A valid existing session can skip this prompt.
+5. Continue. After the application check, MoneyMoney should offer **QR Code** and **Browser link**. Check the bank and environment. Cancel here for a connection-only test. No bank authorization has started. An existing login with a valid session skips this choice.
 
 ## First consent and refresh
 
-1. Repeat the add-login step if you cancelled. Enter **LINK** and copy only the displayed HTTPS URL into a private browser window. It must start with `https://auth.enablebanking.com/ais/start?`. If selection fails, cancel and retry with **QR**. Scan privately on a trusted device that can return the complete address securely. If both routes fail, stop and report only the symptom.
+1. Select a method and continue. MoneyMoney can remember your choice. Verify that the authorization link starts with `https://auth.enablebanking.com/ais/start?`.
+   - **QR Code** avoids retyping the link. Scan privately with a trusted device only if you can securely return the full final address to your Mac.
+   - **Browser link** displays the link as text. If selectable, copy just the URL into a private browser on your Mac. If MoneyMoney blocks selection, enter **QR** in **Full redirect URL** to display the same link as a QR code. To switch back to an unrestricted text field, enter **LINK** in the QR dialog. Switching views keeps the same request. Open the link only once.
 2. Verify the provider, bank and read permissions before approving. After authorization the browser should redirect to the registered localhost address. A connection failure is expected without a server. Select the address bar and copy the **entire** address, including its query. Paste it into **Full redirect URL** in MoneyMoney. Never paste the code alone or send the URL through a cloud service. Clear the clipboard again and close the private window.
 3. Select only your matching EUR checking IBAN. Compare dates, debits and credits against the bank. If the status mentions XPCD, N26 supplied an expected balance that may include pending items. Only booked transactions are imported. Recheck after holds settle before transferring history. Verify session reuse and duplicate detection on a later refresh.
 4. Before touching historical data, read the repository migration guide and [MoneyMoney's duplicate-account instructions](https://moneymoney.app/help/dual-account/). MoneyMoney 3.0.2 skips identical transactions during transfer. Manual categories on the old account may therefore be missing on the new one. Keep both accounts and your backup until you have verified the outcome in a rehearsal.
 
-MoneyMoney's logs can contain session identifiers, account information and transactions. Share only redacted error wording when requesting help.
+During normal refreshes a valid saved session skips authorization. If a chooser appears again, read the reason before continuing. A missing local session is different from bank expiry or revocation. If this keeps happening, cancel and check for other banking clients renewing access. Keep the existing login. MoneyMoney's logs can contain session identifiers, account information and transactions. Share only the static reason and version numbers when requesting help.
 
 ## Update or remove
 

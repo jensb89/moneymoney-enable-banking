@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased · Extension 0.12
+## Unreleased · Extension 0.13
+
+- Choose QR code or browser link in MoneyMoney. The host can remember the selection. If the link cannot be copied, switch to QR without requesting a second authorization.
+- Accept MoneyMoney's two-step advance after a QR challenge and keep the full callback and state checks in both views.
+- Explain why authorization is needed again, including expiry detected during background refresh. The existing encrypted session format is unchanged.
+
+## Extension 0.12 and earlier
 
 - Extension 0.12 continues to booked transactions when N26 supplies only its expected EUR balance (XPCD). Booked balance types retain priority and a status notice explains the fallback.
 - Extension 0.11 uses explicit wall-clock seconds and integer JWT claims, reports safe timing details on early expiry and retries genuinely expired GET requests once.

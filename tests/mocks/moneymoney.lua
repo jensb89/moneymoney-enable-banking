@@ -159,15 +159,21 @@ function M.enqueue(...)
   for i = 1, select("#", ...) do M.queue[#M.queue + 1] = select(i, ...) end
 end
 
-function M.init(step, credentials, interactive)
-  return M.env.InitializeSession2(1, "Enable Banking", step, credentials or {F.app, M.pem}, interactive ~= false)
+function M.init(step, credentials, interactive, session)
+  return M.env.InitializeSession2(1, "Enable Banking", step, credentials or {F.app, M.pem},
+    interactive ~= false, {}, session)
+end
+
+-- MoneyMoney returns the selected TAN method as a table, not a typed command.
+function M.choose(prompt, index)
+  return M.init(2, {assert(prompt.tanMethods[index])})
 end
 
 function M.start()
   M.enqueue(F.appInfo(), F.directory(), {url = F.link})
-  assert(type(M.init(1)) == "table")
-  assert(type(M.init(2, {"LINK"})) == "table")
-  return F.callback .. "?code=synthetic%2Btest&state=" .. M.calls[3].body.state
+  local prompt = M.init(1)
+  assert(M.choose(prompt, 2).label == "Full redirect URL")
+  return F.callback .. "?code=synthetic%2Btest&state=" .. M.calls[#M.calls].body.state
 end
 
 function M.login(accounts)

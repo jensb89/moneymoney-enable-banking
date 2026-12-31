@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 WebBanking{
-  version = 0.12,
+  version = 0.13,
   services = {"Enable Banking"},
   description = "N26 Germany via Enable Banking — EUR checking balances and booked transactions"
 }
@@ -150,8 +150,25 @@ local function token()
 end
 
 local sessionErrors = {
-  EXPIRED_SESSION = true, REVOKED_SESSION = true, CLOSED_SESSION = true, SESSION_DOES_NOT_EXIST = true
+  EXPIRED_SESSION = "EXPIRED", REVOKED_SESSION = "REVOKED",
+  CLOSED_SESSION = "CLOSED", SESSION_DOES_NOT_EXIST = "MISSING"
 }
+
+local terminal = {
+  EXPIRED = "The previous session expired.",
+  REVOKED = "The previous consent was revoked.",
+  CLOSED = "The previous session was closed.",
+  CANCELLED = "The previous authorization was cancelled.",
+  INVALID = "The previous authorization failed."
+}
+
+local function endConsent(reason)
+  LocalStorage.enableBanking = nil
+  -- A background refresh can discover expiry before we can display a dialog.
+  -- Save only a known reason, never an API message or the expired session.
+  LocalStorage.enableBankingReason = reason
+  run.session = nil
+end
 
 -- MoneyMoney exposes the response body and headers, no separate HTTP status.
 -- Return only explicitly anticipated API errors to the caller for recovery.
@@ -171,8 +188,7 @@ local function request(path, body, recover, retried)
       fail("Bank or API rate limit reached. Wait before refreshing again.")
     end
     if err and sessionErrors[err] then
-      LocalStorage.enableBanking = nil
-      run.session = nil
+      endConsent(sessionErrors[err])
       if recover and recover[err] then return nil, err end
       fail("Consent ended. Refresh in the foreground to authorize again.")
     end
@@ -245,9 +261,58 @@ local function selectBank()
   fail("The selected bank is unavailable for personal AIS access in this environment.")
 end
 
-local function beginConsent(mode)
-  mode = stringValue(mode) and mode:upper()
-  check(mode == "LINK" or mode == "QR", "Enter LINK or QR to continue.")
+-- Stable method identifiers let MoneyMoney remember the choice per login.
+local QR, LINK = "700", "701"
+
+local function chooseMethod()
+  local cache = LocalStorage.enableBanking
+  local reason = terminal[LocalStorage.enableBankingReason]
+  if type(cache) == "table" and cache.binding ~= run.binding then
+    reason = "The saved session belongs to a different application or environment."
+  elseif run.firstImport then
+    reason = "Enable Banking application verified."
+  elseif LocalStorage.enableBankingReason == "MISSING" then
+    reason = "Enable Banking no longer has the previous session."
+  elseif not reason then
+    reason = "No saved session for this login."
+  end
+  run.choosing = true
+  return {
+    title = reason .. " Choose how to grant read access to " .. run.profile.label .. ".",
+    tanMethods = {
+      {name = MM.localizeText("QR Code"), hbciMethod = QR, mediumName = run.profile.label,
+        isPreferred = run.firstImport},
+      {name = "Browser link", hbciMethod = LINK, mediumName = run.profile.label}
+    },
+    button = "next"
+  }
+end
+
+local function showAuthorization(method)
+  run.method = method
+  if method == QR then
+    return {
+      title = "Scan privately. After approval, paste the full localhost address, even if the page fails to load.",
+      challenge = run.link,
+      tanMethod = {
+        name = MM.localizeText("QR Code"), isNumeric = false, isUppercase = false,
+        minLength = 1, maxLength = 8192
+      },
+      label = "Full redirect URL"
+    }
+  end
+  -- A bare URL invokes MoneyMoney's host-approved browser flow. Keep this
+  -- a text challenge with unrestricted input for the complete callback.
+  return {
+    title = "Open in a private browser, then paste the full localhost address. Can't copy the link? Enter QR instead.",
+    challenge = "Authorization link\n" .. run.link,
+    label = "Full redirect URL"
+  }
+end
+
+local function beginConsent(selection)
+  local method = object(selection).hbciMethod
+  check(method == QR or method == LINK, "Choose QR code or browser link in MoneyMoney.")
   local bank, limit = selectBank()
   local function start(seconds, recover)
     local entropy = MM.random(32)
@@ -270,25 +335,8 @@ local function beginConsent(mode)
   local link = stringValue(response.url)
   check(link and link:match("^https://auth%.enablebanking%.com/ais/start%?[^%s<>\\#]+$")
       and not link:find("%c"), "Unexpected authorization URL. No link opened.")
-  run.bank = bank
-  if mode == "QR" then
-    return {
-      title = "Scan privately, authorize and paste the complete localhost URL.",
-      challenge = link,
-      tanMethod = {
-        name = MM.localizeText("QR Code"), isNumeric = false, isUppercase = false,
-        minLength = 1, maxLength = 8192
-      },
-      label = "Full redirect URL"
-    }
-  end
-  -- The native browser challenge needs vendor approval and returns only the
-  -- code. A text challenge allows the full callback to be verified here.
-  return {
-    title = "Open the link in a private browser. After approval, paste the complete localhost URL.",
-    challenge = "Authorization link (copy only the URL)\n" .. link,
-    label = "Full redirect URL"
-  }
+  run.bank, run.link = bank, link
+  return showAuthorization(method)
 end
 
 local function callbackCode(input, expected)
@@ -331,6 +379,7 @@ local function saveSession()
   local data, tag = MM.aes256encrypt(cacheKey(), iv, encode(run.session), "aes256 gcm", run.binding)
   check(stringValue(data) and stringValue(tag), "MoneyMoney could not protect the session.")
   LocalStorage.enableBanking = {binding = run.binding, iv = iv, data = data, tag = tag}
+  LocalStorage.enableBankingReason = nil
 end
 
 local function storeSession(id, bank, accounts, previous)
@@ -341,16 +390,18 @@ local function storeSession(id, bank, accounts, previous)
 end
 
 local function finishConsent(input)
+  -- Switch presentation only. The original state and URL stay together.
+  local command = type(input) == "string" and #input <= 4 and input:upper()
+  if run.method == LINK and command == "QR" then return showAuthorization(QR) end
+  if run.method == QR and command == "LINK" then return showAuthorization(LINK) end
   local expected = run.state
-  run.state = nil
+  run.state, run.link, run.method = nil, nil, nil
   local code = callbackCode(input, expected)
   local response = request("/sessions", {code = code})
   check(validateScope(response, run.bank) > nowSeconds(), "The new bank consent already expired.")
   storeSession(response.session_id, run.bank, response.accounts)
   debugEvent("Authorization completed")
 end
-
-local terminal = {EXPIRED = true, REVOKED = true, CANCELLED = true, INVALID = true, CLOSED = true}
 
 local function resume()
   local cache = LocalStorage.enableBanking
@@ -362,13 +413,14 @@ local function resume()
   check(contains(run.profile.names, object(saved.bank).name) and saved.bank.country == run.profile.country,
     "Stored consent is for another bank. Check the login.")
   local response = request("/sessions/" .. saved.id, nil, sessionErrors)
-  if not response or terminal[response.status] then
-    LocalStorage.enableBanking = nil
+  if not response then return false end
+  if terminal[response.status] then
+    endConsent(response.status)
     return false
   end
   check(response.status == "AUTHORIZED", "Consent is not ready. Retry later.")
   if validateScope(response, saved.bank) <= nowSeconds() then
-    LocalStorage.enableBanking = nil
+    endConsent("EXPIRED")
     return false
   end
   storeSession(saved.id, saved.bank, response.accounts, saved.routes)
@@ -395,20 +447,14 @@ local function initialize(protocol, service, step, credentials, interactive, ses
     application()
     if resume() then return end
     check(interactive, "Open MoneyMoney and refresh in the foreground to authorize access.")
-    run.confirm = true
-    return {
-      title = "Enable Banking application verified",
-      challenge = "Read access for " .. run.profile.label ..
-        ". Enter LINK for a browser link or QR for a QR code. Cancel to stop before consent.",
-      label = "LINK or QR",
-      button = "next"
-    }
-  elseif step == 2 and run.confirm and interactive then
-    run.confirm = nil
+    return chooseMethod()
+  -- MoneyMoney can advance by two when a challenge specifies tanMethod.
+  -- The pending interaction determines what the answer means.
+  elseif interactive and run.choosing then
+    run.choosing = nil
     return beginConsent(credentials[1])
-  elseif step == 3 and run.state and interactive then
-    finishConsent(credentials[1])
-    return
+  elseif interactive and run.state then
+    return finishConsent(credentials[1])
   end
   fail("Unexpected login step. Restart the Enable Banking login.")
 end

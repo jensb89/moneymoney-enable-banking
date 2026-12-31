@@ -2,7 +2,7 @@
 
 A read-only [MoneyMoney](https://moneymoney.app/) extension for German N26 accounts. It uses your own [Enable Banking](https://enablebanking.com/docs/) application to fetch EUR checking accounts, balances and booked transactions directly from macOS.
 
-**Status · unsigned preview 0.12** — A user reported a successful N26 transaction import in MoneyMoney 3.0.2 after upgrading from 0.11. This confirms one setup. Full history coverage, balance reconciliation, repeat imports and migration of manually assigned categories still require checks. See [what was tested](docs/testing.md).
+**Status · unsigned preview 0.13** — The new authorization chooser has been tested offline. One user reported a successful N26 transaction import with 0.12 in MoneyMoney 3.0.2. Full history coverage, balance reconciliation, repeat imports and migration of manually assigned categories still require checks. See [what was tested](docs/testing.md).
 
 > **Already have years of N26 history?** Back up the entire MoneyMoney folder before adding a connection. Add a separate login and keep the original account intact. Read the [migration guide](docs/migration.md) before transferring anything.
 
@@ -14,12 +14,12 @@ A read-only [MoneyMoney](https://moneymoney.app/) extension for German N26 accou
 | Sandbox | Mock ASPSP, Germany | Synthetic EUR current accounts with IBAN, an ITBD or CLBD booked balance and booked transactions |
 
 - Signs short-lived RS256 application tokens using MoneyMoney's native functions.
-- Checks the application before requesting bank consent. Supports a browser link or QR code with a manually returned, state-checked callback.
+- Checks the application before requesting bank consent. Choose QR code or browser link in MoneyMoney, then paste the full return address for validation.
 - Caches an encrypted session per login and matches refreshed account IDs by IBAN.
 - Fetches paginated history, preserves stable booking references, and returns overlapping entries for MoneyMoney's native reconciliation.
 - Stops on incomplete pages, unsupported balances and invalid booked data. No payments, bank transfers, telemetry, custom server, proxy, or GiroCrab dependency.
 
-**N26 balance caveat.** When no booked balance is supplied, 0.12 can use the expected balance (XPCD). MoneyMoney shows a status message when this happens. Pending items may affect the total even though the transaction list contains only booked entries. Verify the balance again after holds settle before migrating history.
+**N26 balance caveat.** When no booked balance is supplied, the extension can use the expected balance (XPCD). MoneyMoney shows a status message when this happens. Pending items may affect the total even though the transaction list contains only booked entries. Verify the balance again after holds settle before migrating history.
 
 ## How it works
 
@@ -60,13 +60,13 @@ The reported setup used an existing MoneyMoney retail license without an active 
    Use a separate registration if needed. Do not start a local server. A new consent can invalidate another client's access at some banks.
 3. **Install.** Review [EnableBanking.lua](src/EnableBanking.lua) or build the ZIP below. In **Hilfe → Datenbank im Finder zeigen**, copy only the Lua file into **Extensions**. Under **MoneyMoney → Einstellungen → Erweiterungen**, disable extension signature verification only if you accept the risk for all installed extensions.
 4. **Configure the login.** Choose **Konto → Konto hinzufügen** and search for **Enable Banking**. Use the Application ID as username. For an existing PEM, follow the [local one-line key preparation steps](docs/configuration.md#prepare-an-existing-pem) and paste the result as password. Keep the key outside the repository. Never supply your N26 PIN to this extension.
-5. **Test the connection.** A new login checks the signed application endpoint. Verify the environment shown at **Enable Banking application verified**. You can cancel here before requesting consent.
-6. **Authorize.** Enter **LINK** to copy the provider URL into a private browser, or **QR** to scan it privately. Verify the bank and read permissions. After approval, a localhost connection error is expected. Copy the complete address including the query into **Full redirect URL**. Clear the clipboard. Reject any unexpected destination or certificate prompt.
+5. **Test the connection.** A new login checks the signed application endpoint. Verify the bank and environment in the method chooser. You can cancel here before requesting consent.
+6. **Authorize.** Select **QR Code** to scan privately or **Browser link** to copy the URL into a private browser. If the link cannot be selected, enter **QR** in the redirect field to switch views without restarting. Verify the bank and read permissions. After approval, a localhost connection error is expected. Paste the complete address including the query into **Full redirect URL**. Clear the clipboard. Reject any unexpected destination or certificate prompt.
 7. **Verify.** Select the matching checking IBAN. Compare the balance, signs and dates. Check for an XPCD status message. Refresh again within the bank's quota and restart MoneyMoney to check for duplicates and consent reuse.
 
 ### Update
 
-Back up, review the new file and replace the single installed Lua file. Keep the same login. Verify one foreground refresh. Restore the earlier file if needed. A file rollback cannot undo a bank consent or database change.
+Back up, review the new file and replace the single installed Lua file. Keep the same login. Verify one foreground refresh. A valid saved session skips the chooser. If asked to authorize again, [check the reason](docs/troubleshooting.md) before continuing. Restore the earlier file if needed. A file rollback cannot undo a bank consent or database change.
 
 ## Migrating from MoneyMoney PSD2
 

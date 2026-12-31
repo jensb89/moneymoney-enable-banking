@@ -1,6 +1,6 @@
 # Installation unter macOS
 
-Für diese unsignierte Vorabversion liegt ein Erfahrungsbericht über einen erfolgreichen N26-Umsatzabruf mit MoneyMoney 3.0.2 vor. Vor einer Übertragung der bisherigen Umsätze die eigene Einrichtung prüfen. Für den ersten Test empfiehlt sich ein eigener macOS-Benutzer mit leerer MoneyMoney-Datenbank und einem Sandbox-Zugang.
+Für Version 0.12 liegt ein Erfahrungsbericht über einen erfolgreichen N26-Umsatzabruf mit MoneyMoney 3.0.2 vor. Die neuen Freigabedialoge in 0.13 wurden bislang nur in einer simulierten Umgebung getestet. Vor einer Übertragung der bisherigen Umsätze die eigene Einrichtung prüfen. Für den ersten Test empfiehlt sich ein eigener macOS-Benutzer mit leerer MoneyMoney-Datenbank und einem Sandbox-Zugang.
 
 ## Vorbereitung und Sicherung
 
@@ -26,16 +26,18 @@ Für diese unsignierte Vorabversion liegt ein Erfahrungsbericht über einen erfo
    ```
 
    Normalerweise erscheint keine Ausgabe im Terminal, da `pbcopy` den Schlüssel in die Zwischenablage schreibt. Bei einer Fehlermeldung von OpenSSL abbrechen. Sonst einmal in das **Passwortfeld** einfügen. Dann sofort `pbcopy < /dev/null` ausführen. Bereits gespeicherte Kopien werden dadurch nicht zurückgerufen. Niemals N26-Passwort oder PIN verwenden. Das Speichern der Zugangsdaten in der verschlüsselten Datenbank ist optional. Bei gekürzter Eingabe abbrechen. Den Schlüssel niemals in den Quelltext eintragen.
-5. Bei einem neuen Zugang bestätigt **Enable Banking application verified** die erfolgreiche Anwendungsprüfung und zeigt die gewählte Bank an. Für einen reinen Verbindungstest hier abbrechen. Bei gültiger Sitzung kann diese Abfrage entfallen.
+5. Nach erfolgreicher Anwendungsprüfung sollte MoneyMoney **QR-Code** und **Browser link** zur Auswahl anzeigen. Bank und Umgebung prüfen. Für einen reinen Verbindungstest hier abbrechen. Die Bankfreigabe wurde noch nicht angefordert. Bei gültiger gespeicherter Sitzung entfällt die Auswahl.
 
-## Erste Freigabe
+## Erste Freigabe und Erneuerung
 
-1. Falls nötig die Einrichtung erneut beginnen. **LINK** eingeben und nur die angezeigte URL in ein privates Browserfenster kopieren. Der Anfang muss `https://auth.enablebanking.com/ais/start?` lauten. Falls der Text nicht markierbar ist, abbrechen und mit **QR** wiederholen. Nur mit einem vertrauenswürdigen Gerät scannen, von dem sich die Adresse sicher übertragen lässt.
+1. Verfahren auswählen und fortfahren. MoneyMoney kann sich die Auswahl merken. Prüfen, ob die Adresse mit `https://auth.enablebanking.com/ais/start?` beginnt.
+   - **QR-Code** erspart das Abtippen. Nur mit einem vertrauenswürdigen Gerät scannen, von dem sich die vollständige Rückleitungsadresse sicher auf den Mac übertragen lässt.
+   - **Browser link** zeigt die Adresse als Text. Wenn möglich, nur die URL in ein privates Browserfenster auf dem Mac kopieren. Lässt sich der Text nicht markieren, im Feld **Full redirect URL** einfach **QR** eingeben. MoneyMoney zeigt denselben Link als QR-Code an. Mit **LINK** im QR-Dialog geht es zurück zum freien Textfeld. Beim Wechsel bleibt die Anfrage erhalten. Den Link nur einmal öffnen.
 2. Bank, Anbieter und Leserechte prüfen und bei der Bank bestätigen. Am Ende kann der Browser melden, dass die Verbindung zu localhost fehlgeschlagen ist. Die **vollständige Adresse einschließlich aller Parameter** aus der Adresszeile in **Full redirect URL** einfügen. Der Code allein genügt nicht. Die Adresse nicht über einen Cloud-Dienst versenden. Zwischenablage leeren und privates Fenster schließen.
 3. Nur das passende EUR-Girokonto auswählen. IBAN, Gutschriften, Belastungen und Buchungstage vergleichen. Beim Hinweis XPCD liefert N26 einen erwarteten Saldo, der Vormerkungen enthalten kann. Importiert werden nur gebuchte Umsätze. Vor einer Zusammenführung nach Abrechnung offener Vormerkungen den Saldo erneut prüfen. Bei einem späteren Abruf auf doppelte Umsätze achten.
 4. Vor einer Zusammenführung die Migrationsanleitung im Projekt und [MoneyMoneys Anleitung](https://moneymoney.app/help/dual-account/) lesen. MoneyMoney 3.0.2 überspringt bei der Übertragung identische Umsätze. Manuell zugewiesene Kategorien können deshalb im neuen Konto fehlen. Mit einer wiederherstellbaren Kopie üben. Bei Abweichungen abbrechen und beide Konten behalten.
 
-Die Protokolle von MoneyMoney können Sitzungskennungen, Kontodaten und Umsätze enthalten. Bei Rückfragen nur den bereinigten Wortlaut der Fehlermeldung weitergeben.
+Solange die gespeicherte Sitzung gültig ist, entfällt die Freigabe beim Abruf. Bei erneuter Aufforderung auf den Grund achten. Eine fehlende lokal gespeicherte Sitzung bedeutet nicht zwingend, dass die Bankfreigabe abgelaufen ist oder widerrufen wurde. Bei häufiger Wiederholung abbrechen und prüfen, ob eine andere Banking-App ebenfalls neue Freigaben anfordert. Den bestehenden Zugang behalten. Die Protokolle von MoneyMoney können Sitzungskennungen, Kontodaten und Umsätze enthalten. Bei Rückfragen nur den angezeigten Grund und die Versionsnummern weitergeben.
 
 ## Aktualisieren und deaktivieren
 
